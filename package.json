@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint src --ext .ts,.tsx --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && scp -i Oracle.key -r ./dist/* ubuntu@168.110.214.80:~/tix-email"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
