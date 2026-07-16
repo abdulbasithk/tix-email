@@ -8,7 +8,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'https://sodtix.com',
+        target: 'https://sodtix.com/api',
         changeOrigin: true,
       },
     },
