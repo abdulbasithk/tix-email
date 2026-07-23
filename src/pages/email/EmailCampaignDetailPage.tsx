@@ -217,6 +217,12 @@ export default function EmailCampaignDetailPage() {
                 {campaign.sender_name || 'Default Name'} &lt;{campaign.sender_email || 'Default Email'}&gt;
               </p>
             </div>
+            {campaign.reply_to && (
+              <div>
+                <p className="text-slate-500 font-semibold uppercase">Reply-To Email</p>
+                <p className="text-slate-300 mt-1">{campaign.reply_to}</p>
+              </div>
+            )}
             <div>
               <p className="text-slate-500 font-semibold uppercase">Campaign Created</p>
               <p className="text-slate-300 mt-1">{new Date(campaign.created_at).toLocaleString()}</p>

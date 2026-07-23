@@ -13,6 +13,7 @@ const campaignSchema = zod.object({
   templateId: zod.coerce.number().min(1, 'Please select a template'),
   senderEmail: zod.string().email('Invalid email address').or(zod.literal('')),
   senderName: zod.string().optional(),
+  replyTo: zod.string().email('Invalid email address').or(zod.literal('')),
   scheduledAt: zod.string().optional()
 });
 
@@ -57,6 +58,7 @@ export default function EmailCampaignFormPage() {
         groupIds: selectedGroups,
         senderEmail: data.senderEmail || null,
         senderName: data.senderName || null,
+        replyTo: data.replyTo || null,
         scheduledAt: data.scheduledAt || null
       });
     },
@@ -155,7 +157,7 @@ export default function EmailCampaignFormPage() {
 
         <div className="space-y-3 pt-4 border-t border-slate-800">
           <h4 className="text-sm font-semibold text-slate-200">Sender Details (Optional overrides)</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-300">Custom Sender Email</label>
               <input
@@ -175,6 +177,17 @@ export default function EmailCampaignFormPage() {
                 className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
                 placeholder="e.g. SODTix Promo Team"
               />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-slate-300">Custom Reply-To Email</label>
+              <input
+                {...register('replyTo')}
+                type="text"
+                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
+                placeholder="e.g. support@sodtix.com"
+              />
+              {errors.replyTo && <p className="text-[10px] text-red-400 mt-1">{errors.replyTo.message}</p>}
             </div>
           </div>
         </div>
