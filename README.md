@@ -1,5 +1,16 @@
 # React + TypeScript + Vite
 
+## Email template attachments
+
+Template creation and editing support one optional attachment up to 100 KiB
+(102400 bytes). Choose a file to add or replace the attachment, or remove an
+existing attachment when editing. Changes take effect when the template is saved.
+Campaign and test emails include the saved attachment. The backend attachment
+migration must be applied before using templates.
+
+Run the focused tests with Node.js 22.18+:
+`node --test tests/templateAttachment.test.mjs`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

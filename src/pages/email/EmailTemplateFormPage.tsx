@@ -6,6 +6,8 @@ import * as zod from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Save, Eye, EyeOff, Loader, HelpCircle } from 'lucide-react';
 import api from '@/services/api';
+import { buildTemplatePayload, validateAttachment } from './templateAttachment';
+import type { AttachmentChange } from './templateAttachment';
 
 const templateSchema = zod.object({
   name: zod.string().min(1, 'Name is required'),
@@ -32,6 +34,8 @@ export default function EmailTemplateFormPage() {
   const [previewMode, setPreviewMode] = useState(true);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [attachmentChange, setAttachmentChange] = useState<AttachmentChange>({ kind: 'keep' });
+  const [attachmentError, setAttachmentError] = useState('');
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<TemplateFields>({
     resolver: zodResolver(templateSchema),
@@ -46,7 +50,7 @@ export default function EmailTemplateFormPage() {
   const htmlContentVal = watch('htmlContent');
 
   // Load existing template if editing
-  const { isLoading: loadingTemplate } = useQuery({
+  const { data: template, isLoading: loadingTemplate, isError: templateLoadError, refetch } = useQuery({
     queryKey: ['email-template', id],
     queryFn: async () => {
       const res = await api.get(`/email/templates/${id}`);
@@ -63,10 +67,11 @@ export default function EmailTemplateFormPage() {
   // Save template mutation
   const saveMutation = useMutation({
     mutationFn: async (data: TemplateFields) => {
+      const payload = buildTemplatePayload(data, attachmentChange);
       if (isEdit) {
-        await api.put(`/email/templates/${id}`, data);
+        await api.put(`/email/templates/${id}`, payload);
       } else {
-        await api.post('/email/templates', data);
+        await api.post('/email/templates', payload);
       }
     },
     onSuccess: () => {
@@ -82,6 +87,7 @@ export default function EmailTemplateFormPage() {
   const onSubmit = (data: TemplateFields) => {
     setErrorMsg('');
     setSuccessMsg('');
+    if (attachmentError) return;
     saveMutation.mutate(data);
   };
 
@@ -109,6 +115,15 @@ export default function EmailTemplateFormPage() {
     return (
       <div className="flex h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (isEdit && templateLoadError) {
+    return (
+      <div role="alert" className="space-y-3 text-sm text-red-400">
+        <p>Failed to load the template. Changes cannot be saved.</p>
+        <button type="button" onClick={() => refetch()} className="underline">Try again</button>
       </div>
     );
   }
@@ -141,7 +156,7 @@ export default function EmailTemplateFormPage() {
           </button>
           <button
             onClick={handleSubmit(onSubmit)}
-            disabled={saveMutation.isPending}
+            disabled={saveMutation.isPending || !!attachmentError}
             className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors"
           >
             {saveMutation.isPending ? <Loader className="h-4.5 w-4.5 animate-spin" /> : <Save className="h-4.5 w-4.5" />}
@@ -198,6 +213,47 @@ export default function EmailTemplateFormPage() {
               className="w-full rounded-lg border border-slate-800 bg-slate-950 px-4 py-2 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
               placeholder="Short internal description about this template"
             />
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="attachment" className="text-xs font-semibold text-slate-300">Attachment (optional)</label>
+            <p className="text-xs text-slate-400">One file, up to 100 KiB. It will be included in campaign and test emails.</p>
+            <input
+              id="attachment"
+              type="file"
+              disabled={saveMutation.isPending}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                const error = validateAttachment(file);
+                setAttachmentError(error || '');
+                if (!error) setAttachmentChange({ kind: 'replace', file });
+              }}
+              className="block w-full text-xs text-slate-300 file:mr-3 file:rounded file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-slate-200"
+            />
+            {attachmentError && (
+              <div role="alert" className="text-xs text-red-400">
+                {attachmentError}{' '}
+                <button type="button" onClick={() => setAttachmentError('')} className="underline">Dismiss</button>
+              </div>
+            )}
+            {attachmentChange.kind === 'replace' ? (
+              <div className="flex items-center gap-3 text-xs text-slate-300">
+                <span>New: {attachmentChange.file.name} ({attachmentChange.file.size} bytes)</span>
+                <button type="button" disabled={saveMutation.isPending} onClick={() => { setAttachmentChange({ kind: 'keep' }); setAttachmentError(''); }} className="text-indigo-400 underline">Discard</button>
+              </div>
+            ) : template?.attachment && attachmentChange.kind === 'keep' ? (
+              <div className="flex items-center gap-3 text-xs text-slate-300">
+                <span>Current: {template.attachment.filename} ({template.attachment.size} bytes)</span>
+                <button type="button" disabled={saveMutation.isPending} onClick={() => { setAttachmentChange({ kind: 'remove' }); setAttachmentError(''); }} className="text-red-400 underline">Remove</button>
+              </div>
+            ) : attachmentChange.kind === 'remove' ? (
+              <div className="flex items-center gap-3 text-xs text-slate-300">
+                <span>Attachment will be removed when saved.</span>
+                <button type="button" disabled={saveMutation.isPending} onClick={() => setAttachmentChange({ kind: 'keep' })} className="text-indigo-400 underline">Undo</button>
+              </div>
+            ) : null}
           </div>
 
           {/* Variables Injection Helper */}
